@@ -18,10 +18,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +32,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MicOff
@@ -53,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -234,17 +239,24 @@ fun TunerScreen(
 ) {
     val colors = FretTheme.colors
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(colors.backgroundPrimary)
             .statusBarsPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val scroll = maxHeight < 640.dp || LocalDensity.current.fontScale > 1.15f
+        val contentModifier = if (scroll) {
+            Modifier.verticalScroll(rememberScrollState())
+        } else {
+            Modifier.fillMaxHeight()
+        }
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .then(contentModifier)
                 .padding(horizontal = FretSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -433,7 +445,7 @@ fun TunerScreen(
 
             Spacer(Modifier.height(FretSpacing.xs))
 
-            // E & F. Hero Guitar Headstock Visualizer + Interactive String Selectors
+            val headstockHeight = if (scroll) Modifier.height(270.dp) else Modifier.weight(1f)
             HeadstockVisualizer(
                 tuning = uiState.tuning,
                 activeStringIndex = uiState.selectedStringIndex,
@@ -444,9 +456,7 @@ fun TunerScreen(
                 accidentalPreference = uiState.accidentalPreference,
                 leftHanded = uiState.leftHandedMode,
                 onStringSelected = onSelectString,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = true),
+                modifier = headstockHeight.fillMaxWidth(),
             )
 
             // Compact Bottom Controls: Tuning Progress + Reference Tone Generator

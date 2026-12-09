@@ -203,6 +203,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             val existing = prefs[Keys.CUSTOM_TUNINGS]?.let { CustomTuningCodec.decodeList(it) }.orEmpty()
             val updated = existing.filterNot { it.id == tuningId }
             prefs[Keys.CUSTOM_TUNINGS] = CustomTuningCodec.encodeList(updated)
+            for (key in listOf(Keys.RECENT_TUNING_IDS, Keys.FAVORITE_TUNING_IDS)) {
+                prefs[key]?.let { ids ->
+                    prefs[key] = ids.split(",").filterNot { it == tuningId }.joinToString(",")
+                }
+            }
             if (prefs[Keys.SELECTED_TUNING_ID] == tuningId) {
                 prefs[Keys.SELECTED_TUNING_ID] = TuningCatalog.defaultTuning.id
             }

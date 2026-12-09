@@ -84,9 +84,7 @@ class PitchStabilizer(
     ): StabilizedPitchFrame {
         val effectiveAccidental = tuning.effectiveAccidental(accidentalPreference)
         val rawFreq = detection.frequencyHz
-        val isReliable = detection.isVoiced && rawFreq != null && detection.confidence >= minConfidence
-
-        if (!isReliable || rawFreq == null) {
+        if (rawFreq == null || !detection.isVoiced || detection.confidence < minConfidence) {
             // Reset in-tune lock streak when signal drops
             inTuneStreakStartMs = null
             inTuneStreakStringKey = null

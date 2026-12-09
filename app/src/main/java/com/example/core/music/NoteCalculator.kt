@@ -57,6 +57,12 @@ object NoteCalculator {
         return referenceA4Hz * 2.0.pow((midiNote - 69.0) / 12.0)
     }
 
+    fun detectionRange(referenceA4Hz: Double): ClosedFloatingPointRange<Double> {
+        val lowest = midiToFrequency(MIN_SUPPORTED_MIDI, referenceA4Hz)
+        val highest = midiToFrequency(MAX_SUPPORTED_MIDI, referenceA4Hz)
+        return minOf(25.0, lowest * 0.97)..maxOf(2000.0, highest * 1.03)
+    }
+
     fun centsBetween(
         detectedHz: Double,
         targetHz: Double,

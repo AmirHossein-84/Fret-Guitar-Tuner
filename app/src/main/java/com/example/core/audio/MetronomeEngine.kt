@@ -3,11 +3,15 @@ package com.example.core.audio
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import com.example.core.model.TimeSignature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -15,7 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -33,8 +39,9 @@ data class MetronomeBeatEvent(
  * keeping beat timing anchored to the hardware audio clock rather than UI frame ticks.
  */
 class MetronomeEngine {
+    private val outputLock = Mutex()
     private val sampleRate = 44_100
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var playbackJob: Job? = null
 
@@ -67,106 +74,116 @@ class MetronomeEngine {
         this.volume = volume.coerceIn(0f, 1f)
     }
 
+    @Synchronized
     fun start() {
         if (_isPlaying.value) return
         _isPlaying.value = true
         _currentBeat.value = 0
 
-        playbackJob = scope.launch {
+        playbackJob = scope.launch(start = CoroutineStart.LAZY) {
+            val session = currentCoroutineContext().job
             var track: AudioTrack? = null
             try {
-                val minBuf = AudioTrack.getMinBufferSize(
-                    sampleRate,
-                    AudioFormat.CHANNEL_OUT_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                ).coerceAtLeast(2048)
-
-                track = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build(),
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(sampleRate)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build(),
-                    )
-                    .setBufferSizeInBytes(minBuf * 2)
-                    .setTransferMode(AudioTrack.MODE_STREAM)
-                    .build()
-
-                track.play()
-
-                val chunkFrames = 512
-                val pcmChunk = ShortArray(chunkFrames)
-
-                var beatIndex = 0
-                var tickCount = 0L
-                var samplesUntilNextBeat = 0.0
-                var activeClick: FloatArray? = null
-                var activeClickPos = 0
-
-                while (isActive && _isPlaying.value) {
-                    val curBpm = bpm.coerceIn(20, 300)
-                    val curBeatsPerBar = timeSignature.beatsPerBar
-                    val curAccent = accentFirstBeat
-                    val curVol = volume.toDouble()
-                    val samplesPerBeat = sampleRate.toDouble() * 60.0 / curBpm.toDouble()
-
-                    for (i in 0 until chunkFrames) {
-                        if (samplesUntilNextBeat <= 0.0) {
-                            val isAccent = curAccent && beatIndex == 0
-                            activeClick = if (isAccent) accentClickPcm else normalClickPcm
-                            activeClickPos = 0
-
-                            _currentBeat.value = beatIndex
-                            _beatEvents.tryEmit(
-                                MetronomeBeatEvent(
-                                    beatIndex = beatIndex,
-                                    isAccent = isAccent,
-                                    tickCount = tickCount++,
-                                ),
-                            )
-
-                            beatIndex = (beatIndex + 1) % curBeatsPerBar
-                            samplesUntilNextBeat += samplesPerBeat
-                        }
-
-                        val sample = if (activeClick != null && activeClickPos < activeClick!!.size) {
-                            activeClick!![activeClickPos++] * curVol
-                        } else {
-                            0.0
-                        }
-                        pcmChunk[i] = (sample * 32767.0).toInt().coerceIn(-32767, 32767).toShort()
-                        samplesUntilNextBeat -= 1.0
-                    }
-
-                    track.write(pcmChunk, 0, chunkFrames)
-                }
-            } catch (_: Exception) {
-                // Gracefully exit if audio hardware cannot be opened
-            } finally {
+                outputLock.lock()
                 try {
-                    track?.pause()
-                    track?.flush()
-                    track?.stop()
-                    track?.release()
-                } catch (_: Exception) {
+                    val minBuf = AudioTrack.getMinBufferSize(
+                        sampleRate,
+                        AudioFormat.CHANNEL_OUT_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                    ).coerceAtLeast(2048)
+
+                    track = AudioTrack.Builder()
+                        .setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build(),
+                        )
+                        .setAudioFormat(
+                            AudioFormat.Builder()
+                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                .setSampleRate(sampleRate)
+                                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                .build(),
+                        )
+                        .setBufferSizeInBytes(minBuf * 2)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .build()
+
+                    track.play()
+
+                    val chunkFrames = 512
+                    val pcmChunk = ShortArray(chunkFrames)
+
+                    var beatIndex = 0
+                    var tickCount = 0L
+                    var samplesUntilNextBeat = 0.0
+                    var activeClick: FloatArray? = null
+                    var activeClickPos = 0
+
+                    while (isActive && _isPlaying.value) {
+                        val curBpm = bpm.coerceIn(20, 300)
+                        val curBeatsPerBar = timeSignature.beatsPerBar
+                        val curAccent = accentFirstBeat
+                        val curVol = volume.toDouble()
+                        val samplesPerBeat = sampleRate.toDouble() * 60.0 / curBpm.toDouble()
+
+                        for (i in 0 until chunkFrames) {
+                            if (samplesUntilNextBeat <= 0.0) {
+                                beatIndex %= curBeatsPerBar
+                                val isAccent = curAccent && beatIndex == 0
+                                activeClick = if (isAccent) accentClickPcm else normalClickPcm
+                                activeClickPos = 0
+
+                                _currentBeat.value = beatIndex
+                                _beatEvents.tryEmit(
+                                    MetronomeBeatEvent(
+                                        beatIndex = beatIndex,
+                                        isAccent = isAccent,
+                                        tickCount = tickCount++,
+                                    ),
+                                )
+
+                                beatIndex = (beatIndex + 1) % curBeatsPerBar
+                                samplesUntilNextBeat += samplesPerBeat
+                            }
+
+                            val sample = if (activeClick != null && activeClickPos < activeClick!!.size) {
+                                activeClick!![activeClickPos++] * curVol
+                            } else {
+                                0.0
+                            }
+                            pcmChunk[i] = (sample * 32767.0).toInt().coerceIn(-32767, 32767).toShort()
+                            samplesUntilNextBeat -= 1.0
+                        }
+
+                        track.writePcm(pcmChunk, chunkFrames)
+                    }
+                } finally {
+                    track?.releaseOutput()
+                    outputLock.unlock()
                 }
-                _isPlaying.value = false
-                _currentBeat.value = -1
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("FretMetronome", "Metronome output failed", error)
+            } finally {
+                synchronized(this@MetronomeEngine) {
+                    if (playbackJob === session) {
+                        playbackJob = null
+                        _isPlaying.value = false
+                        _currentBeat.value = -1
+                    }
+                }
             }
         }
+        playbackJob?.start()
     }
 
+    @Synchronized
     fun stop() {
         _isPlaying.value = false
         playbackJob?.cancel()
-        playbackJob = null
         _currentBeat.value = -1
     }
 

@@ -4,13 +4,18 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.max
 
 enum class AudioCaptureError {
@@ -36,26 +41,30 @@ class AudioCaptureEngine(
     private val analysisWindowSize: Int = 4096,
     private val hopSize: Int = 1536,
 ) {
+    private val captureLock = Mutex()
     private val preferredSampleRates = intArrayOf(48_000, 44_100)
 
-    @SuppressLint("MissingPermission")
     fun captureFlow(): Flow<AudioCaptureEvent> = flow {
+        captureLock.withLock { capture() }
+    }.flowOn(ioDispatcher).buffer(0)
+
+    @SuppressLint("MissingPermission")
+    private suspend fun FlowCollector<AudioCaptureEvent>.capture() {
         var audioRecord: AudioRecord? = null
-        var chosenSampleRate = 0
 
         try {
             val created = createAudioRecord()
             if (created == null) {
                 emit(AudioCaptureEvent.Error(AudioCaptureError.MICROPHONE_BUSY_OR_UNAVAILABLE))
-                return@flow
+                return
             }
-            audioRecord = created.first
-            chosenSampleRate = created.second
+            audioRecord = created
+            val chosenSampleRate = created.sampleRate
 
             audioRecord.startRecording()
             if (audioRecord.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
                 emit(AudioCaptureEvent.Error(AudioCaptureError.MICROPHONE_BUSY_OR_UNAVAILABLE))
-                return@flow
+                return
             }
 
             emit(AudioCaptureEvent.Ready(chosenSampleRate))
@@ -63,7 +72,7 @@ class AudioCaptureEngine(
             val readBuffer = ShortArray(hopSize)
             val ringBuffer = FloatArray(analysisWindowSize)
             var ringWritePos = 0
-            var totalSamplesRead = 0
+            var samplesFilled = 0
             val scale = 1.0f / 32768.0f
 
             while (currentCoroutineContext().isActive) {
@@ -74,9 +83,9 @@ class AudioCaptureEngine(
                             ringBuffer[ringWritePos] = readBuffer[i] * scale
                             ringWritePos = (ringWritePos + 1) % analysisWindowSize
                         }
-                        totalSamplesRead += readCount
+                        samplesFilled = (samplesFilled + readCount).coerceAtMost(analysisWindowSize)
 
-                        if (totalSamplesRead >= analysisWindowSize) {
+                        if (samplesFilled >= analysisWindowSize) {
                             val linearFrame = FloatArray(analysisWindowSize)
                             val firstPart = analysisWindowSize - ringWritePos
                             System.arraycopy(ringBuffer, ringWritePos, linearFrame, 0, firstPart)
@@ -90,12 +99,14 @@ class AudioCaptureEngine(
                         emit(AudioCaptureEvent.Error(AudioCaptureError.MICROPHONE_BUSY_OR_UNAVAILABLE))
                         break
                     }
-                    readCount == AudioRecord.ERROR_INVALID_OPERATION || readCount == AudioRecord.ERROR_BAD_VALUE -> {
+                    readCount < 0 -> {
                         emit(AudioCaptureEvent.Error(AudioCaptureError.READ_ERROR))
                         break
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: SecurityException) {
             emit(AudioCaptureEvent.Error(AudioCaptureError.PERMISSION_DENIED))
         } catch (_: IllegalStateException) {
@@ -116,10 +127,10 @@ class AudioCaptureEngine(
                 // Ignore release errors during teardown
             }
         }
-    }.flowOn(ioDispatcher)
+    }
 
     @SuppressLint("MissingPermission")
-    private fun createAudioRecord(): Pair<AudioRecord, Int>? {
+    private fun createAudioRecord(): AudioRecord? {
         val sources = intArrayOf(
             MediaRecorder.AudioSource.UNPROCESSED,
             MediaRecorder.AudioSource.VOICE_RECOGNITION,
@@ -148,7 +159,7 @@ class AudioCaptureEngine(
                 }
                 if (recorder != null) {
                     if (recorder.state == AudioRecord.STATE_INITIALIZED) {
-                        return recorder to rate
+                        return recorder
                     } else {
                         recorder.release()
                     }

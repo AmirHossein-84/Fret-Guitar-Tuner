@@ -1,5 +1,6 @@
 package com.example.feature.tuner
 
+import android.os.SystemClock
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -18,7 +19,6 @@ import com.example.core.model.TuningAccuracy
 import com.example.core.model.TuningDefinition
 import com.example.core.model.TuningDirection
 import com.example.core.music.NoteCalculator
-import com.example.core.preferences.FretSettings
 import com.example.core.preferences.SettingsRepository
 import com.example.data.tunings.TuningCatalog
 import com.example.data.tunings.TuningRepository
@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 
 @Immutable
@@ -94,7 +95,8 @@ class TunerViewModel(
 
     private var isScreenActive: Boolean = false
     private var hasMicPermission: Boolean = false
-    private var lastTuningId: String = TuningCatalog.defaultTuning.id
+    private var pitchRevision = 0L
+    private var ignoreChimeUntilMs = 0L
 
     init {
         viewModelScope.launch {
@@ -105,12 +107,16 @@ class TunerViewModel(
             ) { settings, library, tonePlaying ->
                 Triple(settings, library.selectedTuning, tonePlaying)
             }.collect { (settings, selectedTuning, tonePlaying) ->
-                val tuningChanged = selectedTuning.id != lastTuningId
-                if (tuningChanged) {
-                    lastTuningId = selectedTuning.id
-                    stabilizer.resetAll(clearTunedProgress = true)
-                    referenceToneGenerator.stopTone()
-                }
+                val previous = _uiState.value
+                val tuningChanged = selectedTuning != previous.tuning
+                val calibrationChanged = settings.a4ReferenceHz != previous.a4ReferenceHz
+                val pitchContextChanged = tuningChanged || calibrationChanged ||
+                    settings.accuracy != previous.accuracy ||
+                    settings.autoStringDetection != previous.autoMode ||
+                    settings.accidentalPreference != previous.accidentalPreference
+                val clearProgress = tuningChanged || calibrationChanged || settings.accuracy != previous.accuracy
+                if (pitchContextChanged) resetPitch(clearProgress)
+                if (tuningChanged || calibrationChanged) referenceToneGenerator.stopTone()
                 referenceToneGenerator.setVolume(settings.referenceToneVolume)
 
                 _uiState.update { prev ->
@@ -145,15 +151,15 @@ class TunerViewModel(
                         inTuneChime = settings.inTuneChime,
                         referenceToneVolume = settings.referenceToneVolume,
                         referenceToneWaveform = settings.referenceToneWaveform,
-                        isReferenceTonePlaying = tonePlaying,
+                        isReferenceTonePlaying = referenceToneGenerator.isPlaying.value,
                         debugSimStringIndex = prev.debugSimStringIndex.coerceIn(0, (selectedTuning.stringCount - 1).coerceAtLeast(0)),
                     )
                 }
 
                 // Pause/resume mic cleanly around reference tone playback
-                if (tonePlaying) {
-                    pauseMicrophoneOnly()
-                } else if (isScreenActive && hasMicPermission && !_uiState.value.debugSimEnabled && captureJob == null) {
+                if (referenceToneGenerator.isPlaying.value) {
+                    if (captureJob?.isActive == true) pauseMicrophoneOnly()
+                } else if (previous.isReferenceTonePlaying || tonePlaying) {
                     resumeAfterToneJob?.cancel()
                     resumeAfterToneJob = viewModelScope.launch {
                         delay(160L)
@@ -195,7 +201,7 @@ class TunerViewModel(
         viewModelScope.launch {
             settingsRepository.setAutoStringDetection(auto)
         }
-        stabilizer.resetAll(clearTunedProgress = false)
+        resetPitch()
         _uiState.update { state ->
             val targetIdx = if (auto || state.tuning.isChromatic) {
                 null
@@ -223,7 +229,7 @@ class TunerViewModel(
         if (state.autoMode) {
             viewModelScope.launch { settingsRepository.setAutoStringDetection(false) }
         }
-        stabilizer.resetAll(clearTunedProgress = false)
+        resetPitch()
         _uiState.update { prev ->
             prev.copy(
                 autoMode = false,
@@ -248,6 +254,7 @@ class TunerViewModel(
     }
 
     fun resetTunedProgress() {
+        pitchRevision++
         stabilizer.clearTunedProgress()
         _uiState.update { it.copy(tunedStringIndices = emptySet()) }
     }
@@ -297,11 +304,11 @@ class TunerViewModel(
     fun setDebugSimulationEnabled(enabled: Boolean) {
         if (!BuildConfig.DEBUG) return
         stopAllAudioSources()
-        stabilizer.resetAll(clearTunedProgress = false)
+        resetPitch()
         _uiState.update { it.copy(debugSimEnabled = enabled, audioError = null) }
         if (enabled && isScreenActive) {
             startDebugSimulationLoop()
-        } else if (!enabled && isScreenActive && hasMicPermission) {
+        } else if (isScreenActive && hasMicPermission && !referenceToneGenerator.isPlaying.value) {
             startMicrophoneCapture()
         }
     }
@@ -322,16 +329,17 @@ class TunerViewModel(
     }
 
     private fun startMicrophoneCapture() {
-        if (captureJob != null) return
+        if (captureJob?.isActive == true) return
         _uiState.update { it.copy(audioError = null, isMicListening = true) }
 
-        captureJob = viewModelScope.launch(Dispatchers.Default) {
+        captureJob = viewModelScope.launch {
             audioCaptureEngine.captureFlow().collect { event ->
                 when (event) {
                     is AudioCaptureEvent.Ready -> {
                         _uiState.update { it.copy(audioError = null, isMicListening = true) }
                     }
                     is AudioCaptureEvent.Error -> {
+                        resetPitch()
                         _uiState.update {
                             it.copy(
                                 audioError = event.error,
@@ -353,12 +361,12 @@ class TunerViewModel(
 
     private fun startDebugSimulationLoop() {
         if (!BuildConfig.DEBUG) return
-        debugSimJob?.cancel()
-        debugSimJob = viewModelScope.launch(Dispatchers.Default) {
+        if (debugSimJob?.isActive == true) return
+        debugSimJob = viewModelScope.launch {
             var phase = 0.0
             while (isActive) {
                 val state = _uiState.value
-                if (!state.isReferenceTonePlaying) {
+                if (!referenceToneGenerator.isPlaying.value) {
                     val baseFreq = if (state.tuning.strings.isNotEmpty()) {
                         val s = state.tuning.strings.getOrElse(state.debugSimStringIndex) { state.tuning.strings.first() }
                         s.frequencyHz(state.a4ReferenceHz.toDouble())
@@ -381,22 +389,21 @@ class TunerViewModel(
         }
     }
 
-    private fun processAudioFrame(samples: FloatArray, sampleRate: Int) {
+    private suspend fun processAudioFrame(samples: FloatArray, sampleRate: Int) {
+        if (SystemClock.elapsedRealtime() < ignoreChimeUntilMs) return
         val state = _uiState.value
-        // Narrow min frequency adaptively so bass gets full low-end resolution while standard guitars stay extra tight
-        val minFreq = when (state.tuning.instrumentType) {
-            com.example.core.model.InstrumentType.BASS_GUITAR,
-            com.example.core.model.InstrumentType.CHROMATIC -> 25.0
-            else -> 45.0
+        val revision = pitchRevision
+        val range = NoteCalculator.detectionRange(state.a4ReferenceHz.toDouble())
+        val detection = withContext(Dispatchers.Default) {
+            pitchDetector.detect(
+                samples = samples,
+                sampleRate = sampleRate,
+                minFreqHz = range.start,
+                maxFreqHz = range.endInclusive,
+            )
         }
-        val detection = pitchDetector.detect(
-            samples = samples,
-            sampleRate = sampleRate,
-            minFreqHz = minFreq,
-            maxFreqHz = 2000.0,
-        )
+        if (revision != pitchRevision || referenceToneGenerator.isPlaying.value) return
 
-        val nowMs = System.currentTimeMillis()
         val stabilized = stabilizer.process(
             detection = detection,
             tuning = state.tuning,
@@ -405,14 +412,15 @@ class TunerViewModel(
             accidentalPreference = state.accidentalPreference,
             autoMode = state.autoMode,
             manualSelectedIndex = state.selectedStringIndex,
-            timestampMs = nowMs,
+            timestampMs = SystemClock.elapsedRealtime(),
         )
 
         if (stabilized.newlyCompletedStringIndex != null) {
             if (state.hapticFeedback) {
                 _inTuneHapticEvents.tryEmit(Unit)
             }
-            if (state.inTuneChime) {
+            if (state.inTuneChime && state.referenceToneVolume > 0f) {
+                ignoreChimeUntilMs = SystemClock.elapsedRealtime() + 350L
                 referenceToneGenerator.playInTuneChime(state.referenceToneVolume)
             }
         }
@@ -436,13 +444,33 @@ class TunerViewModel(
         }
     }
 
+    private fun resetPitch(clearProgress: Boolean = false) {
+        pitchRevision++
+        stabilizer.resetAll(clearTunedProgress = clearProgress)
+        _uiState.update {
+            it.copy(
+                hasSignal = false,
+                detectedNoteName = null,
+                detectedOctave = null,
+                detectedFrequencyHz = null,
+                detectedMidiNote = null,
+                centsDeviation = 0.0,
+                confidence = 0.0,
+                direction = TuningDirection.NO_SIGNAL,
+                tunedStringIndices = if (clearProgress) emptySet() else it.tunedStringIndices,
+            )
+        }
+    }
+
     private fun pauseMicrophoneOnly() {
+        resetPitch()
         captureJob?.cancel()
         captureJob = null
         _uiState.update { it.copy(isMicListening = false) }
     }
 
     private fun stopAllAudioSources() {
+        resetPitch()
         resumeAfterToneJob?.cancel()
         resumeAfterToneJob = null
         captureJob?.cancel()

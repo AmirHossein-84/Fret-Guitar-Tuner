@@ -63,6 +63,7 @@ import com.example.core.model.TuningDefinition
 import com.example.core.model.TuningDirection
 import com.example.core.music.NoteCalculator
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -106,17 +107,17 @@ fun HeadstockVisualizer(
     val effectiveAccidental = tuning.effectiveAccidental(accidentalPreference)
     val colors = FretTheme.colors
 
-    // Subtle string vibration phase when audio signal is actively ringing
-    val infiniteTransition = rememberInfiniteTransition(label = "string_vib")
-    val vibrationPhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2.0 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 160),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "vib_phase",
-    )
+    val vibrationPhase = if (hasSignal) {
+        rememberInfiniteTransition(label = "string_vib").animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 160),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "vib_phase",
+        )
+    } else null
 
     val activeHighlightColor by animateColorAsState(
         targetValue = when {
@@ -147,8 +148,28 @@ fun HeadstockVisualizer(
             )
         }
 
-        // Layer 1: Detailed Instrument Headstock, Hardware, Fretboard & Strings
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        val padSize = 50.dp
+        val padSizePx = with(androidx.compose.ui.platform.LocalDensity.current) { padSize.toPx() }
+        val padPositions = tuning.strings.mapNotNull { string ->
+            geometry.buttonAnchors[string.index]?.let { anchor ->
+                val x = (anchor.x * totalW - padSizePx / 2f)
+                    .coerceIn(0f, (totalW - padSizePx).coerceAtLeast(0f))
+                val y = (anchor.y * totalH - padSizePx / 2f)
+                    .coerceIn(0f, (totalH - padSizePx).coerceAtLeast(0f))
+                Offset(x, y)
+            }
+        }
+        val hasOverlappingPads = padPositions.indices.any { i ->
+            (0 until i).any { j ->
+                abs(padPositions[i].x - padPositions[j].x) < padSizePx &&
+                    abs(padPositions[i].y - padPositions[j].y) < padSizePx
+            }
+        }
+        val usePadRows = hasOverlappingPads || padPositions.size != tuning.stringCount
+        val padsPerRow = (maxWidth / padSize).toInt().coerceAtLeast(1)
+        val rows = if (usePadRows) tuning.strings.chunked(padsPerRow) else emptyList()
+
+        Canvas(modifier = Modifier.fillMaxSize().padding(bottom = padSize * rows.size)) {
             drawInstrumentHeadstock(
                 layout = tuning.headstockLayout,
                 geometry = geometry,
@@ -158,33 +179,40 @@ fun HeadstockVisualizer(
                 activeColor = activeHighlightColor,
                 inTuneColor = colors.accent,
                 isRinging = hasSignal,
-                vibrationPhase = vibrationPhase,
+                vibrationPhase = vibrationPhase?.value ?: 0f,
                 leftHanded = leftHanded,
             )
         }
 
-        // Layer 2: Interactive 48dp+ String Selector Pads anchored beside each tuning peg
-        val padSizePx = with(androidx.compose.ui.platform.LocalDensity.current) { 50.dp.toPx() }
-        tuning.strings.forEach { stringNote ->
-            val anchor = geometry.buttonAnchors[stringNote.index] ?: return@forEach
-            val px = (anchor.x * totalW - padSizePx / 2f).roundToInt()
-                .coerceIn(0, (totalW - padSizePx).roundToInt().coerceAtLeast(0))
-            val py = (anchor.y * totalH - padSizePx / 2f).roundToInt()
-                .coerceIn(0, (totalH - padSizePx).roundToInt().coerceAtLeast(0))
-
+        val drawPad: @Composable (StringNote, Modifier) -> Unit = { stringNote, padModifier ->
             val isSelected = activeStringIndex == stringNote.index
-            val isTuned = tunedStringIndices.contains(stringNote.index)
-
             StringSelectorPad(
                 stringNote = stringNote,
                 accidentalPreference = effectiveAccidental,
                 isSelected = isSelected,
-                isTuned = isTuned,
+                isTuned = stringNote.index in tunedStringIndices,
                 isActiveRinging = isSelected && hasSignal,
                 activeColor = activeHighlightColor,
                 onClick = { onStringSelected(stringNote.index) },
-                modifier = Modifier.offset { IntOffset(px, py) },
+                modifier = padModifier,
             )
+        }
+        if (usePadRows) {
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                for (row in rows) {
+                    Row {
+                        for (string in row) drawPad(string, Modifier)
+                    }
+                }
+            }
+        } else {
+            tuning.strings.forEachIndexed { index, string ->
+                val position = padPositions[index]
+                drawPad(string, Modifier.offset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) })
+            }
         }
     }
 }
@@ -360,19 +388,21 @@ private fun buildHeadstockGeometry(
         HeadstockLayout.THREE_PLUS_THREE, HeadstockLayout.THREE_PLUS_THREE_BASS -> {
             // Left column bottom-to-top: strings 0, 1, 2 (E2, A2, D3) -> top-to-bottom: D3, A2, E2
             // Right column top-to-bottom: strings 3, 4, 5 (G3, B3, E4)
-            val leftIndices = listOf(2, 1, 0).filter { it < count }
-            val rightIndices = listOf(3, 4, 5).filter { it < count }
-            val rowYs = listOf(0.24f, 0.43f, 0.62f)
+            val leftCount = (count + 1) / 2
+            val leftIndices = (leftCount - 1 downTo 0).toList()
+            val rightIndices = (leftCount until count).toList()
+            val rowCount = maxOf(3, leftCount)
+            val rowStep = 0.38f / (rowCount - 1)
 
             leftIndices.forEachIndexed { row, strIdx ->
-                val y = rowYs[row]
+                val y = 0.24f + row * rowStep
                 pegPosts[strIdx] = Offset(mx(0.385f), y)
                 pegButtons[strIdx] = Offset(mx(0.255f), y)
                 pegSideIsLeft[strIdx] = !leftHanded
                 buttonAnchors[strIdx] = Offset(mx(0.105f), y)
             }
             rightIndices.forEachIndexed { row, strIdx ->
-                val y = rowYs[row]
+                val y = 0.24f + row * rowStep
                 pegPosts[strIdx] = Offset(mx(0.615f), y)
                 pegButtons[strIdx] = Offset(mx(0.745f), y)
                 pegSideIsLeft[strIdx] = leftHanded

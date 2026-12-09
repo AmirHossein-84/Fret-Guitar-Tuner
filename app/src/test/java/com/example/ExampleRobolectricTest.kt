@@ -1,6 +1,9 @@
 package com.example
 
 import android.content.Context
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -8,10 +11,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.core.designsystem.FretTheme
+import com.example.core.model.AccidentalPreference
+import com.example.core.model.StringNote
 import com.example.core.model.TuningDirection
 import com.example.data.tunings.TuningCatalog
 import com.example.feature.tuner.TunerScreen
 import com.example.feature.tuner.TunerUiState
+import com.example.feature.tuner.components.HeadstockVisualizer
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -81,5 +87,34 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithTag("string_button_2").performClick()
         composeRule.waitForIdle()
         assertEquals(2, selectedString)
+    }
+
+    @Test
+    fun `all eight custom guitar strings remain selectable on a compact headstock`() {
+        var selectedString = -1
+        val tuning = TuningCatalog.acousticGuitarTunings.first().copy(
+            strings = List(8) { index -> StringNote(index, 40 + index) },
+            isCustom = true,
+        )
+        composeRule.setContent {
+            FretTheme {
+                HeadstockVisualizer(
+                    tuning = tuning,
+                    activeStringIndex = null,
+                    tunedStringIndices = emptySet(),
+                    direction = TuningDirection.NO_SIGNAL,
+                    hasSignal = false,
+                    detectedMidiNote = null,
+                    accidentalPreference = AccidentalPreference.SHARPS,
+                    leftHanded = false,
+                    onStringSelected = { selectedString = it },
+                    modifier = Modifier.size(320.dp, 270.dp),
+                )
+            }
+        }
+        for (index in 0..7) {
+            composeRule.onNodeWithTag("string_button_$index").assertIsDisplayed().performClick()
+            assertEquals(index, selectedString)
+        }
     }
 }

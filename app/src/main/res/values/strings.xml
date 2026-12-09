@@ -1,0 +1,85 @@
+<resources>
+    <string name="app_name">Fret</string>
+    <string name="brand_wordmark_base">FRET</string>
+    <string name="brand_wordmark_dot">.</string>
+
+    <!-- Navigation -->
+    <string name="nav_tuner">Tuner</string>
+    <string name="nav_tunings">Tunings</string>
+    <string name="nav_metronome">Metronome</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_navigate_back">Navigate back</string>
+
+    <!-- Tuner Screen -->
+    <string name="mode_auto">AUTO</string>
+    <string name="mode_manual">MANUAL</string>
+    <string name="status_pluck_string">Pluck a string to begin</string>
+    <string name="status_listening">Listening</string>
+    <string name="status_in_tune">In tune</string>
+    <string name="status_tune_up">Tune up</string>
+    <string name="status_tune_down">Tune down</string>
+    <string name="status_too_low">Too low — check string</string>
+    <string name="status_too_high">Too high — check string</string>
+    <string name="status_ref_tone_playing">Reference tone active</string>
+    <string name="status_mic_paused">Microphone paused</string>
+    <string name="all_strings_tuned">All strings tuned</string>
+    <string name="reset_progress">Reset</string>
+    <string name="cd_select_tuning">Select instrument and tuning</string>
+    <string name="cd_play_reference_tone">Play reference tone</string>
+    <string name="cd_stop_reference_tone">Stop reference tone</string>
+    <string name="cd_tone_waveform">Switch tone waveform</string>
+    <string name="cd_debug_simulator">Toggle debug signal simulator</string>
+
+    <!-- Permissions & Audio Errors -->
+    <string name="mic_permission_title">Microphone access required</string>
+    <string name="mic_permission_rationale">FRET. analyzes live instrument audio directly on your device to measure pitch. Audio is never recorded or transmitted.</string>
+    <string name="mic_permission_grant">Enable Microphone</string>
+    <string name="mic_permission_settings">Open App Settings</string>
+    <string name="mic_permission_denied_permanently">Microphone permission is disabled in system settings. Enable it to tune using your microphone.</string>
+    <string name="mic_error_unavailable">Microphone is unavailable or in use by another app.</string>
+    <string name="mic_retry">Retry</string>
+
+    <!-- Tunings Screen -->
+    <string name="tunings_title">Tunings</string>
+    <string name="tunings_search_hint">Search tunings or notes…</string>
+    <string name="tunings_recent">RECENT</string>
+    <string name="tunings_favorites">FAVORITES</string>
+    <string name="tunings_instruments">INSTRUMENTS</string>
+    <string name="tunings_custom">CUSTOM TUNINGS</string>
+    <string name="tunings_create_custom">New Custom Tuning</string>
+    <string name="tunings_headstock_3x3">3+3 Acoustic</string>
+    <string name="tunings_headstock_6inline">6-in-Line Electric</string>
+    <string name="tunings_chromatic_desc">Auto-detect all 12 chromatic notes (25–2000 Hz)</string>
+    <string name="tunings_custom_warning">Extreme tuning changes can increase string tension and risk snapping strings or damaging your instrument.</string>
+
+    <!-- Metronome Screen -->
+    <string name="metronome_title">Metronome</string>
+    <string name="metronome_bpm">BPM</string>
+    <string name="metronome_tap">TAP</string>
+    <string name="metronome_start">START</string>
+    <string name="metronome_stop">STOP</string>
+    <string name="metronome_time_sig">TIME SIGNATURE</string>
+    <string name="metronome_accent_first">Accent First Beat</string>
+    <string name="metronome_haptic">Beat Haptics</string>
+    <string name="metronome_volume">Click Volume</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_tuner">TUNER</string>
+    <string name="settings_section_feedback">FEEDBACK</string>
+    <string name="settings_section_appearance">APPEARANCE</string>
+    <string name="settings_section_about">ABOUT</string>
+    <string name="settings_a4_ref">A4 Reference Pitch</string>
+    <string name="settings_accuracy">Tuning Accuracy</string>
+    <string name="settings_auto_detect">Auto String Detection</string>
+    <string name="settings_notation">Accidental Notation</string>
+    <string name="settings_left_handed">Left-Handed Headstock</string>
+    <string name="settings_keep_awake">Keep Screen Awake</string>
+    <string name="settings_haptics">Haptic Feedback</string>
+    <string name="settings_confirm_sound">In-Tune Confirmation Chime</string>
+    <string name="settings_ref_volume">Reference Tone Volume</string>
+    <string name="settings_theme">Surface Theme</string>
+    <string name="settings_privacy_title">Local Audio Processing</string>
+    <string name="settings_privacy_body">All pitch analysis runs locally on this device in real time. Microphone audio is never saved to storage or transmitted over any network.</string>
+    <string name="settings_reset">Reset All Settings</string>
+</resources>

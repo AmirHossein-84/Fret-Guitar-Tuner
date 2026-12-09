@@ -1,0 +1,6 @@
+{
+  "name": "Fret",
+  "description": "Precision offline guitar and multi-instrument tuner with real-time YIN pitch detection, custom tunings, reference tones, and studio metronome.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -113,10 +113,18 @@ class StringMatcherAndStabilizerTest {
         assertEquals(120, tracker.recordTap(1500L)) // 500ms = 120 BPM
         assertEquals(120, tracker.recordTap(2000L))
 
-        // Pause > 2.5s resets history
+        // Pause > 3s resets history
         assertNull(tracker.recordTap(6000L))
         val bpm = tracker.recordTap(6600L) // 600ms = 100 BPM
         assertNotNull(bpm)
         assertEquals(100, bpm)
+    }
+    @Test
+    fun `tap tempo supports 20 BPM and discards a duplicate timestamp`() {
+        val tracker = TapTempoTracker()
+        assertNull(tracker.recordTap(1000L))
+        assertEquals(20, tracker.recordTap(4000L))
+        assertNull(tracker.recordTap(4000L))
+        assertEquals(120, tracker.recordTap(4500L))
     }
 }

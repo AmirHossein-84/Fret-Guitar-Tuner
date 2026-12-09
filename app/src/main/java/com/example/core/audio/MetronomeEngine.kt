@@ -217,14 +217,14 @@ class MetronomeEngine {
  * Pure Kotlin tap tempo tracker calculating average BPM across recent taps.
  */
 class TapTempoTracker(
-    private val maxTapGapMs: Long = 2500L,
+    private val maxTapGapMs: Long = 3000L,
     private val windowSize: Int = 6,
 ) {
     private val tapTimestamps = ArrayDeque<Long>(windowSize + 1)
 
     fun recordTap(nowMs: Long): Int? {
         val last = tapTimestamps.lastOrNull()
-        if (last != null && nowMs - last > maxTapGapMs) {
+        if (last != null && (nowMs <= last || nowMs - last > maxTapGapMs)) {
             tapTimestamps.clear()
         }
         tapTimestamps.addLast(nowMs)

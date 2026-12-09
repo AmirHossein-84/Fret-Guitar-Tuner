@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,8 +107,8 @@ fun TunerRoute(
                 PackageManager.PERMISSION_GRANTED,
         )
     }
-    var permissionRequestedOnce by remember { mutableStateOf(false) }
-    var permanentlyDenied by remember { mutableStateOf(false) }
+    var permissionRequestedOnce by rememberSaveable { mutableStateOf(false) }
+    var permanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -124,12 +125,16 @@ fun TunerRoute(
         } else {
             permanentlyDenied = false
         }
-        viewModel.updateLifecycleState(active = true, permissionGranted = granted)
+        viewModel.updateLifecycleState(
+            active = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+            permissionGranted = granted,
+        )
     }
 
     // Request microphone permission cleanly in context on first launch if not granted
     LaunchedEffect(Unit) {
         if (!hasMicPermission && !permissionRequestedOnce) {
+            permissionRequestedOnce = true
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
@@ -150,7 +155,7 @@ fun TunerRoute(
     }
 
     // Tie AudioRecord cleanly to foreground lifecycle & screen visibility
-    DisposableEffect(lifecycleOwner, hasMicPermission) {
+    DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
@@ -170,7 +175,6 @@ fun TunerRoute(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        viewModel.updateLifecycleState(active = true, permissionGranted = hasMicPermission)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             viewModel.updateLifecycleState(active = false, permissionGranted = hasMicPermission)

@@ -1,6 +1,7 @@
 package com.example.feature.metronome
 
 import androidx.compose.runtime.Immutable
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -115,7 +116,7 @@ class MetronomeViewModel(
     }
 
     fun onTapTempo() {
-        val detectedBpm = tapTempoTracker.recordTap(System.currentTimeMillis())
+        val detectedBpm = tapTempoTracker.recordTap(SystemClock.elapsedRealtime())
         if (detectedBpm != null) {
             setBpm(detectedBpm)
         }

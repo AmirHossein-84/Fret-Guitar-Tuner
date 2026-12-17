@@ -35,15 +35,15 @@ object FretColors {
     val Accent = Color(0xFF27DEAE)
     val AccentDark = Color(0xFF00B98E)
     val Warning = Color(0xFFFFB86B)
-    val Error = Color(0xFFFF7272)
+    val Error = Color(0xFFFF9797)
     val TextPrimary = Color(0xFFF3F4F0)
     val TextSecondary = Color(0xFFCFD2DA)
     val TextMuted = Color(0xFFAFB4BF)
 
     val GraphiteDark = FretColorPalette(
         backgroundPrimary = Color(0xFF1B1C1E),
-        backgroundSecondary = Color(0xFF212226),
-        surface = Color(0xFF2D2F34),
+        backgroundSecondary = Color(0xFF202125),
+        surface = Color(0xFF2E2F34),
         surfaceElevated = Color(0xFF36383F),
         border = Color(0xFF343C45),
         borderSubtle = Color(0xFF252C34),
@@ -56,7 +56,7 @@ object FretColors {
         warning = Warning,
         warningSubtle = Color(0x22FFB86B),
         error = Error,
-        errorSubtle = Color(0x22FF7272),
+        errorSubtle = Color(0x1AFF9797),
         gridLine = Color(0x14A3ADB7),
         onAccent = Color(0xFF101419),
     )
@@ -77,7 +77,7 @@ object FretColors {
         warning = Warning,
         warningSubtle = Color(0x22FFB86B),
         error = Error,
-        errorSubtle = Color(0x22FF7272),
+        errorSubtle = Color(0x1AFF9797),
         gridLine = Color(0x12A3ADB7),
         onAccent = Color(0xFF000000),
     )

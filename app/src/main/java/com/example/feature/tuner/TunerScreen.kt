@@ -292,7 +292,7 @@ fun TunerScreen(
                             style = FretTheme.typography.technicalChip,
                             color = colors.textMuted,
                         )
-                    } else if (uiState.a4ReferenceHz != 440 && maxWidth >= 360.dp) {
+                    } else if (uiState.a4ReferenceHz != 440 && this@BoxWithConstraints.maxWidth >= 360.dp) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))

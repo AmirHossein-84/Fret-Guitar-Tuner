@@ -56,6 +56,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import com.example.core.model.HeadstockLayout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -245,9 +247,15 @@ fun TunerScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         val contentModifier = Modifier.verticalScroll(rememberScrollState())
-        val inlineSix = uiState.tuning.headstockLayout == com.example.core.model.HeadstockLayout.SIX_IN_LINE &&
-            uiState.tuning.stringCount == 6
-        val instrumentHeight = (maxHeight - 384.dp).coerceIn(if (inlineSix) 330.dp else 300.dp, 560.dp)
+        val inlineSix = uiState.tuning.headstockLayout == HeadstockLayout.SIX_IN_LINE && uiState.tuning.stringCount == 6
+        val acousticSix = uiState.tuning.headstockLayout == HeadstockLayout.THREE_PLUS_THREE && uiState.tuning.stringCount == 6
+        val flankNeck = (inlineSix || acousticSix) && maxWidth >= 360.dp &&
+            maxHeight >= 698.dp && LocalDensity.current.fontScale <= 1.1f
+        val instrumentHeight = if (flankNeck) {
+            (maxHeight - 312.dp).coerceAtMost(minOf(580.dp, maxWidth * 1.16f))
+        } else {
+            (maxHeight - 384.dp).coerceIn(if (inlineSix) 330.dp else 300.dp, 560.dp)
+        }
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)
@@ -269,7 +277,22 @@ fun TunerScreen(
                     horizontalArrangement = Arrangement.spacedBy(FretSpacing.sm),
                 ) {
                     FretWordmark()
-                    if (uiState.a4ReferenceHz != 440) {
+                    if (flankNeck && uiState.tunedStringIndices.isNotEmpty()) {
+                        Text(
+                            text = "${uiState.tunedStringIndices.size}/6 tuned · Reset",
+                            style = FretTheme.typography.bodySecondary,
+                            color = colors.accent,
+                            modifier = Modifier.testTag("reset_progress_button")
+                                .clickable(role = Role.Button, onClick = onResetProgress)
+                                .padding(horizontal = 4.dp, vertical = 15.dp),
+                        )
+                    } else if (flankNeck) {
+                        Text(
+                            text = "A4 ${uiState.a4ReferenceHz} Hz · ±${uiState.accuracy.toleranceCents.toInt()}c",
+                            style = FretTheme.typography.technicalChip,
+                            color = colors.textMuted,
+                        )
+                    } else if (uiState.a4ReferenceHz != 440) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
@@ -441,49 +464,51 @@ fun TunerScreen(
 
             Spacer(Modifier.height(FretSpacing.xs))
 
-            val headstockHeight = Modifier.height(instrumentHeight)
-            HeadstockVisualizer(
-                tuning = uiState.tuning,
-                activeStringIndex = uiState.selectedStringIndex,
-                tunedStringIndices = uiState.tunedStringIndices,
-                direction = uiState.direction,
-                hasSignal = uiState.hasSignal,
-                detectedMidiNote = uiState.detectedMidiNote,
-                accidentalPreference = uiState.accidentalPreference,
-                leftHanded = uiState.leftHandedMode,
-                onStringSelected = onSelectString,
-                modifier = headstockHeight.fillMaxWidth(),
-            )
-
-            // Compact Bottom Controls: Tuning Progress + Reference Tone Generator
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = FretSpacing.xs, bottom = FretSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(FretSpacing.xs),
-            ) {
-                if (!uiState.tuning.isChromatic) {
-                    TuningProgressBar(
-                        tunedCount = uiState.tunedStringIndices.size,
-                        totalStrings = uiState.tuning.stringCount,
-                        onResetProgress = onResetProgress,
+            val targetLabel = if (uiState.targetNoteName != null && uiState.targetOctave != null) {
+                "${uiState.targetNoteName}${uiState.targetOctave}"
+            } else {
+                uiState.tuning.strings.firstOrNull()?.label(
+                    uiState.tuning.effectiveAccidental(uiState.accidentalPreference),
+                ) ?: "A4"
+            }
+            Box(Modifier.fillMaxWidth().height(instrumentHeight)) {
+                HeadstockVisualizer(
+                    tuning = uiState.tuning,
+                    activeStringIndex = uiState.selectedStringIndex,
+                    tunedStringIndices = uiState.tunedStringIndices,
+                    direction = uiState.direction,
+                    hasSignal = uiState.hasSignal,
+                    detectedMidiNote = uiState.detectedMidiNote,
+                    accidentalPreference = uiState.accidentalPreference,
+                    leftHanded = uiState.leftHandedMode,
+                    onStringSelected = onSelectString,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (flankNeck) {
+                    ReferenceToneControl(
+                        isPlaying = uiState.isReferenceTonePlaying,
+                        targetLabel = targetLabel,
+                        waveform = uiState.referenceToneWaveform,
+                        onToggleTone = onToggleReferenceTone,
+                        onCycleWaveform = onCycleWaveform,
+                        flankNeck = true,
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 8.dp),
                     )
                 }
-
+            }
+            if (!uiState.tuning.isChromatic && !flankNeck) {
+                TuningProgressBar(
+                    tunedCount = uiState.tunedStringIndices.size,
+                    totalStrings = uiState.tuning.stringCount,
+                    onResetProgress = onResetProgress,
+                )
+            }
+            if (!flankNeck) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    val targetLabel = if (uiState.targetNoteName != null && uiState.targetOctave != null) {
-                        "${uiState.targetNoteName}${uiState.targetOctave}"
-                    } else if (uiState.tuning.strings.isNotEmpty()) {
-                        val s = uiState.tuning.strings.first()
-                        s.label(uiState.tuning.effectiveAccidental(uiState.accidentalPreference))
-                    } else {
-                        "A4"
-                    }
-
                     ReferenceToneControl(
                         isPlaying = uiState.isReferenceTonePlaying,
                         targetLabel = targetLabel,

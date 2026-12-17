@@ -206,16 +206,12 @@ fun MetronomeScreen(
                                 animationSpec = spring(stiffness = Spring.StiffnessMedium),
                                 label = "beat_scale",
                             )
-                            val fill by animateColorAsState(
-                                targetValue = when {
-                                    isActive && isAccentBeat -> colors.accent
-                                    isActive -> colors.textPrimary
-                                    isAccentBeat -> colors.accentSubtle
-                                    else -> colors.surface
-                                },
-                                animationSpec = tween(90),
-                                label = "beat_fill",
-                            )
+                            val fill = when {
+                                isActive && isAccentBeat -> colors.accent
+                                isActive -> colors.textPrimary
+                                isAccentBeat -> colors.accentSubtle
+                                else -> colors.surface
+                            }
                             val border by animateColorAsState(
                                 targetValue = when {
                                     isActive && isAccentBeat -> colors.accent

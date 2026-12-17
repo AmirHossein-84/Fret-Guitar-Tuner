@@ -223,6 +223,7 @@ fun ReferenceToneControl(
     onToggleTone: () -> Unit,
     onCycleWaveform: () -> Unit,
     modifier: Modifier = Modifier,
+    flankNeck: Boolean = false,
 ) {
     val colors = FretTheme.colors
     val shape = RoundedCornerShape(FretSpacing.radiusSm)
@@ -246,7 +247,7 @@ fun ReferenceToneControl(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FretSpacing.sm),
+        horizontalArrangement = if (flankNeck) Arrangement.SpaceBetween else Arrangement.spacedBy(FretSpacing.sm),
     ) {
         // Play / Stop Reference Tone button
         Row(
@@ -266,7 +267,7 @@ fun ReferenceToneControl(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
+            if (!flankNeck) Icon(
                 imageVector = if (isPlaying) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                 contentDescription = stringResource(
                     if (isPlaying) R.string.cd_stop_reference_tone else R.string.cd_play_reference_tone,

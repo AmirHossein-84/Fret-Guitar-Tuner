@@ -168,9 +168,9 @@ fun HeadstockVisualizer(
             tuning.strings.forEachIndexed { index, note ->
                 val left = (electric || index < 3) != leftHanded
                 val inset = ((maxWidth - artHeight * (if (electric) .46f else .60f)) / 2 - pad - 8.dp)
-                    .coerceAtLeast(0.dp)
+                    .coerceIn(0.dp, if (electric) 10.dp else 4.dp)
                 val row = if (electric) 5 - index else if (index < 3) 2 - index else index - 3
-                val step = if (electric) ((maxHeight - pad) / 5).coerceAtMost((artHeight * .15f).coerceAtLeast(54.dp))
+                val step = if (electric) ((maxHeight - pad) / 5).coerceAtMost((artHeight * .14f).coerceAtLeast(54.dp))
                     else (artHeight * .173f).coerceAtLeast(54.dp).coerceAtMost((maxHeight - pad) / 2)
                 val top = if (electric) 0.dp else
                     (maxHeight - artHeight * .79f - pad / 2).coerceIn(0.dp, (maxHeight - pad - step * 2).coerceAtLeast(0.dp))

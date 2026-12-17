@@ -123,8 +123,8 @@ fun SettingsScreen(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .widthIn(max = 600.dp)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = FretSpacing.lg, vertical = FretSpacing.md),
             verticalArrangement = Arrangement.spacedBy(FretSpacing.lg),
@@ -225,7 +225,7 @@ fun SettingsScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(colors.backgroundSecondary)
                                         .border(1.dp, colors.border, RoundedCornerShape(8.dp))
@@ -251,7 +251,7 @@ fun SettingsScreen(
 
                                 Box(
                                     modifier = Modifier
-                                        .size(38.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(colors.backgroundSecondary)
                                         .border(1.dp, colors.border, RoundedCornerShape(8.dp))
@@ -294,9 +294,9 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = when (settings.accuracy) {
-                                    TuningAccuracy.BEGINNER -> "Beginner (±5 cents) — forgiving quick lock"
-                                    TuningAccuracy.STANDARD -> "Standard (±3 cents) — balanced studio tuning"
-                                    TuningAccuracy.PRECISION -> "Precision (±1 cent) — strobe-grade intonation"
+                                    TuningAccuracy.BEGINNER -> "Within 5 cents of the target"
+                                    TuningAccuracy.STANDARD -> "Within 3 cents of the target"
+                                    TuningAccuracy.PRECISION -> "Within 1 cent of the target"
                                 },
                                 style = FretTheme.typography.bodySecondary,
                                 color = colors.textMuted,

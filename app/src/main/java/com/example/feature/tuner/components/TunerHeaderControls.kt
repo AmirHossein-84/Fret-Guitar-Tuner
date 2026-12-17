@@ -67,8 +67,6 @@ fun InstrumentSelector(
         modifier = modifier
             .defaultMinSize(minHeight = FretSpacing.minTouchTarget)
             .clip(shape)
-            .background(colors.surface)
-            .border(1.dp, colors.border, shape)
             .testTag("instrument_selector")
             .semantics { contentDescription = cd }
             .clickable(
@@ -77,7 +75,7 @@ fun InstrumentSelector(
                 indication = ripple(bounded = true, color = colors.accent),
                 onClick = onClick,
             )
-            .padding(horizontal = FretSpacing.md, vertical = FretSpacing.sm),
+            .padding(vertical = FretSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -100,7 +98,7 @@ fun InstrumentSelector(
             }
             Spacer(Modifier.height(1.dp))
             Text(
-                text = "${tuning.name} · ${tuning.notesSummary(accidentalPreference)}",
+                text = tuning.name,
                 style = FretTheme.typography.technicalChip,
                 color = colors.textSecondary,
                 maxLines = 1,

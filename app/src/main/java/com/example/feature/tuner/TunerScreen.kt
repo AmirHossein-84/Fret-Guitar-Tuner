@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,7 +56,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -246,12 +244,10 @@ fun TunerScreen(
             .statusBarsPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        val scroll = maxHeight < 640.dp || LocalDensity.current.fontScale > 1.15f
-        val contentModifier = if (scroll) {
-            Modifier.verticalScroll(rememberScrollState())
-        } else {
-            Modifier.fillMaxHeight()
-        }
+        val contentModifier = Modifier.verticalScroll(rememberScrollState())
+        val inlineSix = uiState.tuning.headstockLayout == com.example.core.model.HeadstockLayout.SIX_IN_LINE &&
+            uiState.tuning.stringCount == 6
+        val instrumentHeight = (maxHeight - 438.dp).coerceIn(if (inlineSix) 330.dp else 276.dp, 560.dp)
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)
@@ -445,7 +441,7 @@ fun TunerScreen(
 
             Spacer(Modifier.height(FretSpacing.xs))
 
-            val headstockHeight = if (scroll) Modifier.height(270.dp) else Modifier.weight(1f)
+            val headstockHeight = Modifier.height(instrumentHeight)
             HeadstockVisualizer(
                 tuning = uiState.tuning,
                 activeStringIndex = uiState.selectedStringIndex,

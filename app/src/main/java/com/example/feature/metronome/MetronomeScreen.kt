@@ -142,8 +142,8 @@ fun MetronomeScreen(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .widthIn(max = 600.dp)
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = FretSpacing.lg, vertical = FretSpacing.md),
             verticalArrangement = Arrangement.spacedBy(FretSpacing.lg),
@@ -161,7 +161,7 @@ fun MetronomeScreen(
                     color = colors.textPrimary,
                 )
                 Text(
-                    text = "${uiState.timeSignature.displayName} · ${uiState.tempoMarking}",
+                    text = uiState.timeSignature.displayName,
                     style = FretTheme.typography.sectionLabel,
                     color = colors.accent,
                 )
@@ -176,7 +176,7 @@ fun MetronomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = FretSpacing.xl, horizontal = FretSpacing.lg),
+                        .padding(vertical = FretSpacing.md, horizontal = FretSpacing.md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(FretSpacing.lg),
                 ) {
@@ -229,6 +229,7 @@ fun MetronomeScreen(
                             Box(
                                 modifier = Modifier
                                     .scale(scale)
+                                    .weight(1f)
                                     .size(width = 36.dp, height = 28.dp)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(fill)
@@ -392,7 +393,7 @@ fun MetronomeScreen(
                                 color = colors.textPrimary,
                             )
                             Text(
-                                text = "Emphasize downbeat with higher tone",
+                                text = "Play a higher click on beat one",
                                 style = FretTheme.typography.bodySecondary,
                                 color = colors.textMuted,
                             )
@@ -420,7 +421,7 @@ fun MetronomeScreen(
                                 color = colors.textPrimary,
                             )
                             Text(
-                                text = "Tactile pulse on each beat",
+                                text = "Vibrate on each beat",
                                 style = FretTheme.typography.bodySecondary,
                                 color = colors.textMuted,
                             )

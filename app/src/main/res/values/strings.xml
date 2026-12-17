@@ -18,8 +18,8 @@
     <string name="status_in_tune">In tune</string>
     <string name="status_tune_up">Tune up</string>
     <string name="status_tune_down">Tune down</string>
-    <string name="status_too_low">Too low — check string</string>
-    <string name="status_too_high">Too high — check string</string>
+    <string name="status_too_low">Too low. Check the string</string>
+    <string name="status_too_high">Too high. Check the string</string>
     <string name="status_ref_tone_playing">Reference tone active</string>
     <string name="status_mic_paused">Microphone paused</string>
     <string name="all_strings_tuned">All strings tuned</string>

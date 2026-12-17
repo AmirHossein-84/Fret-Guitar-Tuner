@@ -122,6 +122,7 @@ class TunerViewModel(
                 _uiState.update { prev ->
                     val nextManualIndex = when {
                         selectedTuning.isChromatic -> null
+                        settings.autoStringDetection && !prev.hasSignal && !tonePlaying -> null
                         tuningChanged -> if (settings.autoStringDetection) null else 0
                         prev.selectedStringIndex != null && prev.selectedStringIndex < selectedTuning.stringCount ->
                             prev.selectedStringIndex
@@ -134,14 +135,15 @@ class TunerViewModel(
                             ?: selectedTuning.strings.firstOrNull()
                     } else null
 
+                    val keepTarget = prev.hasSignal || (tonePlaying && !pitchContextChanged)
                     prev.copy(
                         tuning = selectedTuning,
                         autoMode = settings.autoStringDetection,
                         selectedStringIndex = nextManualIndex,
                         tunedStringIndices = if (tuningChanged) emptySet() else prev.tunedStringIndices,
-                        targetNoteName = if (!prev.hasSignal) manualTarget?.noteName(effectiveAcc) else prev.targetNoteName,
-                        targetOctave = if (!prev.hasSignal) manualTarget?.octave() else prev.targetOctave,
-                        targetFrequencyHz = if (!prev.hasSignal) manualTarget?.frequencyHz(settings.a4ReferenceHz.toDouble()) else prev.targetFrequencyHz,
+                        targetNoteName = if (keepTarget) prev.targetNoteName else manualTarget?.noteName(effectiveAcc),
+                        targetOctave = if (keepTarget) prev.targetOctave else manualTarget?.octave(),
+                        targetFrequencyHz = if (keepTarget) prev.targetFrequencyHz else manualTarget?.frequencyHz(settings.a4ReferenceHz.toDouble()),
                         a4ReferenceHz = settings.a4ReferenceHz,
                         accuracy = settings.accuracy,
                         accidentalPreference = settings.accidentalPreference,
@@ -198,6 +200,8 @@ class TunerViewModel(
     }
 
     fun setAutoMode(auto: Boolean) {
+        if (auto == _uiState.value.autoMode) return
+        referenceToneGenerator.stopTone()
         viewModelScope.launch {
             settingsRepository.setAutoStringDetection(auto)
         }

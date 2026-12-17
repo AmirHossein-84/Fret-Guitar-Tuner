@@ -53,6 +53,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.layout.absoluteOffset
+import com.example.R
 import androidx.compose.ui.unit.dp
 import com.example.core.designsystem.FretSpacing
 import com.example.core.designsystem.FretTheme
@@ -139,7 +145,42 @@ fun HeadstockVisualizer(
         val totalW = constraints.maxWidth.toFloat()
         val totalH = constraints.maxHeight.toFloat()
 
-        // Compute normalized peg & button geometry for the selected instrument layout
+        val electric = tuning.headstockLayout == HeadstockLayout.SIX_IN_LINE
+        if (tuning.stringCount == 6 && (electric || tuning.headstockLayout == HeadstockLayout.THREE_PLUS_THREE)) {
+            val sheet = ImageBitmap.imageResource(R.drawable.headstocks)
+            val half = sheet.width / 2
+            val pad = 50.dp
+            val available = (maxWidth - pad * 2 - 8.dp).coerceAtLeast(1.dp)
+            val artHeight = minOf(maxHeight, available / (if (electric) 0.46f else 0.60f))
+            Canvas(Modifier.fillMaxSize()) {
+                val h = artHeight.roundToPx()
+                val w = (h * half.toFloat() / sheet.height).roundToInt()
+                scale(if (leftHanded) -1f else 1f, 1f) {
+                    drawImage(
+                        image = sheet,
+                        srcOffset = IntOffset(if (electric) half else 0, 0),
+                        srcSize = IntSize(half, sheet.height),
+                        dstOffset = IntOffset(((size.width - w) / 2).roundToInt(), (size.height - h).roundToInt()),
+                        dstSize = IntSize(w, h),
+                    )
+                }
+            }
+            tuning.strings.forEachIndexed { index, note ->
+                val left = (electric || index < 3) != leftHanded
+                val row = if (electric) 5 - index else if (index < 3) 2 - index else index - 3
+                val step = if (electric) ((maxHeight - pad) / 5).coerceAtMost((artHeight * .15f).coerceAtLeast(54.dp))
+                    else (artHeight * .173f).coerceAtLeast(54.dp).coerceAtMost((maxHeight - pad) / 2)
+                val top = if (electric) 0.dp else
+                    (maxHeight - artHeight * .79f - pad / 2).coerceIn(0.dp, (maxHeight - pad - step * 2).coerceAtLeast(0.dp))
+                val selected = activeStringIndex == note.index
+                StringSelectorPad(
+                    note, effectiveAccidental, selected, note.index in tunedStringIndices,
+                    selected && hasSignal, activeHighlightColor, { onStringSelected(note.index) },
+                    Modifier.absoluteOffset(if (left) 0.dp else maxWidth - pad, top + step * row),
+                )
+            }
+            return@BoxWithConstraints
+        }
         val geometry = remember(tuning.headstockLayout, tuning.stringCount, leftHanded) {
             buildHeadstockGeometry(
                 layout = tuning.headstockLayout,
@@ -231,7 +272,7 @@ fun StringSelectorPad(
     val colors = FretTheme.colors
     val noteText = NoteCalculator.formatNoteDisplay(stringNote.noteName(accidentalPreference))
     val octaveText = stringNote.octave().toString()
-    val shape = RoundedCornerShape(12.dp)
+    val shape = CircleShape
 
     val bg by animateColorAsState(
         targetValue = when {
@@ -246,7 +287,7 @@ fun StringSelectorPad(
         targetValue = when {
             isSelected -> activeColor
             isTuned -> colors.accent.copy(alpha = 0.72f)
-            else -> colors.border
+            else -> Color.Transparent
         },
         animationSpec = tween(FretSpacing.ANIM_FAST_MS),
         label = "pad_border",

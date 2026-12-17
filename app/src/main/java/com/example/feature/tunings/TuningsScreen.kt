@@ -169,8 +169,8 @@ fun TuningsScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
                 .widthIn(max = 600.dp)
+                .fillMaxSize()
                 .testTag("tunings_list"),
             contentPadding = PaddingValues(
                 start = FretSpacing.lg,
@@ -374,7 +374,7 @@ fun TuningsScreen(
                                         color = colors.textPrimary,
                                     )
                                     Text(
-                                        text = "Define any custom note & octave sequence (1–8 strings)",
+                                        text = "Choose notes and octaves for 1 to 8 strings",
                                         style = FretTheme.typography.bodySecondary,
                                         color = colors.textMuted,
                                     )
@@ -797,7 +797,7 @@ private fun TuningRowItem(
                 if (onEdit != null) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .clickable(role = Role.Button, onClick = onEdit),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -812,7 +812,7 @@ private fun TuningRowItem(
                 if (onDelete != null) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
                             .clickable(role = Role.Button, onClick = onDelete),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -826,7 +826,7 @@ private fun TuningRowItem(
                 }
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .testTag("favorite_toggle_${tuning.id}")
                         .clickable(role = Role.Button, onClick = onToggleFavorite),
                     contentAlignment = Alignment.Center,
@@ -1000,7 +1000,7 @@ private fun CustomTuningEditorDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(colors.surface)
                                 .border(1.dp, colors.border, RoundedCornerShape(8.dp))
@@ -1015,7 +1015,7 @@ private fun CustomTuningEditorDialog(
                         }
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(48.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(colors.surface)
                                 .border(1.dp, colors.border, RoundedCornerShape(8.dp))
@@ -1064,7 +1064,7 @@ private fun CustomTuningEditorDialog(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(colors.backgroundSecondary)
                                         .clickable {
@@ -1095,7 +1095,7 @@ private fun CustomTuningEditorDialog(
 
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(colors.backgroundSecondary)
                                         .clickable {

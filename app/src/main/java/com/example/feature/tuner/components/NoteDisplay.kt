@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +41,7 @@ import com.example.core.music.NoteCalculator
 import java.util.Locale
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun NoteDisplay(
     hasSignal: Boolean,
     detectedNoteName: String?,
@@ -59,7 +61,7 @@ fun NoteDisplay(
     val displayNote = when {
         hasSignal && detectedNoteName != null -> NoteCalculator.formatNoteDisplay(detectedNoteName)
         targetNoteName != null -> NoteCalculator.formatNoteDisplay(targetNoteName)
-        else -> "—"
+        else -> ""
     }
     val displayOctave = when {
         hasSignal && detectedOctave != null -> detectedOctave.toString()
@@ -82,10 +84,15 @@ fun NoteDisplay(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 124.dp)
             .testTag("note_display"),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Large note + subscript-aligned octave
+        if (displayNote.isEmpty()) {
+            TuningStatusIndicator(direction, hasSignal, isReferenceTonePlaying)
+            return@Column
+        }
         AnimatedContent(
             targetState = displayNote to displayOctave,
             transitionSpec = {
@@ -118,16 +125,15 @@ fun NoteDisplay(
         Spacer(Modifier.height(4.dp))
 
         // Tabular technical telemetry row: Detected Hz · Target Hz · Cents
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(FretSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(FretSpacing.sm, Alignment.CenterHorizontally),
         ) {
             val detectedFreqText = if (hasSignal && detectedFrequencyHz != null) {
                 String.format(Locale.US, "%.2f Hz", detectedFrequencyHz)
             } else {
-                "—.— Hz"
+                ""
             }
-            Text(
+            if (hasSignal) Text(
                 text = detectedFreqText,
                 style = typography.frequencyPrimary,
                 color = if (hasSignal) colors.textPrimary else colors.textMuted,
@@ -135,7 +141,7 @@ fun NoteDisplay(
             )
 
             if (targetFrequencyHz != null) {
-                Box(
+                if (hasSignal) Box(
                     modifier = Modifier
                         .size(3.dp)
                         .clip(CircleShape)

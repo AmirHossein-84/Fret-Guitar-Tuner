@@ -32,19 +32,19 @@ data class FretColorPalette(
 )
 
 object FretColors {
-    val Accent = Color(0xFFC9F779)
-    val AccentDark = Color(0xFF9CCB51)
+    val Accent = Color(0xFF27DEAE)
+    val AccentDark = Color(0xFF00B98E)
     val Warning = Color(0xFFFFB86B)
     val Error = Color(0xFFFF7272)
     val TextPrimary = Color(0xFFF3F4F0)
-    val TextSecondary = Color(0xFFA3ADB7)
-    val TextMuted = Color(0xFF69737E)
+    val TextSecondary = Color(0xFFCFD2DA)
+    val TextMuted = Color(0xFFAFB4BF)
 
     val GraphiteDark = FretColorPalette(
-        backgroundPrimary = Color(0xFF101419),
-        backgroundSecondary = Color(0xFF171D23),
-        surface = Color(0xFF20262D),
-        surfaceElevated = Color(0xFF292F37),
+        backgroundPrimary = Color(0xFF1B1C1E),
+        backgroundSecondary = Color(0xFF212226),
+        surface = Color(0xFF2D2F34),
+        surfaceElevated = Color(0xFF36383F),
         border = Color(0xFF343C45),
         borderSubtle = Color(0xFF252C34),
         textPrimary = TextPrimary,
@@ -52,7 +52,7 @@ object FretColors {
         textMuted = TextMuted,
         accent = Accent,
         accentDark = AccentDark,
-        accentSubtle = Color(0x1EC9F779),
+        accentSubtle = Color(0x1E27DEAE),
         warning = Warning,
         warningSubtle = Color(0x22FFB86B),
         error = Error,
@@ -73,7 +73,7 @@ object FretColors {
         textMuted = TextMuted,
         accent = Accent,
         accentDark = AccentDark,
-        accentSubtle = Color(0x1EC9F779),
+        accentSubtle = Color(0x1E27DEAE),
         warning = Warning,
         warningSubtle = Color(0x22FFB86B),
         error = Error,

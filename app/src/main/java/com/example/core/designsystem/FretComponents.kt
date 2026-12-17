@@ -131,7 +131,7 @@ fun <T> FretSegmentedControl(
 
     BoxWithConstraints(
         modifier = modifier
-            .height(height)
+            .height(height.coerceAtLeast(48.dp))
             .clip(shape)
             .background(colors.backgroundSecondary)
             .border(1.dp, colors.border, shape)
@@ -240,7 +240,7 @@ fun FretHardwareToggle(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        val trackShape = RoundedCornerShape(7.dp)
+        val trackShape = RoundedCornerShape(50)
         Box(
             modifier = Modifier
                 .width(48.dp)
@@ -254,7 +254,7 @@ fun FretHardwareToggle(
                 modifier = Modifier
                     .offset(x = (22.dp) * thumbFraction)
                     .size(20.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(thumbColor),
             )
         }

@@ -122,11 +122,11 @@ object FretTypography {
             lineHeight = 18.sp,
         ),
         sectionLabel = TextStyle(
-            fontFamily = JetBrainsMonoFontFamily,
+            fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            letterSpacing = 1.4.sp,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            letterSpacing = 0.sp,
         ),
         technicalChip = TextStyle(
             fontFamily = JetBrainsMonoFontFamily,
@@ -139,8 +139,8 @@ object FretTypography {
         navLabel = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             letterSpacing = 0.3.sp,
         ),
         microMono = TextStyle(

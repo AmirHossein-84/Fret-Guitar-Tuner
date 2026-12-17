@@ -84,11 +84,6 @@ fun FretBottomNavigation(
                     animationSpec = tween(FretSpacing.ANIM_FAST_MS),
                     label = "nav_tint",
                 )
-                val pillBg by animateColorAsState(
-                    targetValue = if (isSelected) colors.accentSubtle else colors.backgroundSecondary,
-                    animationSpec = tween(FretSpacing.ANIM_FAST_MS),
-                    label = "nav_bg",
-                )
                 val label = stringResource(destination.labelRes)
 
                 Column(
@@ -96,7 +91,6 @@ fun FretBottomNavigation(
                         .weight(1f)
                         .defaultMinSize(minHeight = FretSpacing.minTouchTarget)
                         .clip(RoundedCornerShape(FretSpacing.radiusSm))
-                        .background(pillBg)
                         .testTag(destination.testTag)
                         .semantics {
                             selected = isSelected
@@ -107,7 +101,7 @@ fun FretBottomNavigation(
                             indication = ripple(bounded = true, color = colors.accent),
                             onClick = { onNavigate(destination) },
                         )
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {

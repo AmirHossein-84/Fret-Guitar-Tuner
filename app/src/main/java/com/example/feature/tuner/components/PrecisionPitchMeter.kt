@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,7 +91,7 @@ fun PrecisionPitchMeter(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(104.dp)
+            .height(96.dp)
             .testTag("precision_pitch_meter")
             .semantics { contentDescription = meterDescription },
     ) {
@@ -133,7 +135,7 @@ fun PrecisionPitchMeter(
             val cx = w / 2f
 
             // Subtle arch geometry: wide radius gives a graceful studio VU/oscilloscope arc
-            val radius = (w * 0.92f).coerceAtLeast(h * 2.2f)
+            val radius = w * 0.92f
             val centerY = radius + h * 0.24f
             val maxAngleDeg = 28.0 // -28° (-50c) to +28° (+50c)
 
@@ -282,47 +284,22 @@ fun PrecisionPitchMeter(
             }
         }
 
-        // Major division scale labels (-50, -25, 0, +25, +50) aligned cleanly at bottom edge
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = FretSpacing.lg, vertical = 4.dp),
+                .padding(horizontal = FretSpacing.md, vertical = 4.dp),
         ) {
-            Text(
-                text = "-50",
-                style = FretTheme.typography.microMono,
-                color = colors.textMuted,
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
-            Text(
-                text = "-25",
-                style = FretTheme.typography.microMono,
-                color = colors.textMuted,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 76.dp),
-            )
-            Text(
-                text = "0",
-                style = FretTheme.typography.microMono,
-                color = if (direction == TuningDirection.IN_TUNE && hasSignal) colors.accent else colors.textSecondary,
-                modifier = Modifier.align(Alignment.Center),
-            )
-            Text(
-                text = "+25",
-                style = FretTheme.typography.microMono,
-                color = colors.textMuted,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 76.dp),
-            )
-            Text(
-                text = "+50",
-                style = FretTheme.typography.microMono,
-                color = colors.textMuted,
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
+            for (division in -2..2) {
+                val offset = maxWidth * .92f * sin(Math.toRadians(14.0 * division)).toFloat()
+                Text(
+                    text = if (division > 0) "+${division * 25}" else (division * 25).toString(),
+                    style = FretTheme.typography.technicalChip,
+                    color = if (division == 0 && direction == TuningDirection.IN_TUNE && hasSignal)
+                        colors.accent else colors.textMuted,
+                    modifier = Modifier.align(Alignment.Center).absoluteOffset(x = offset),
+                )
+            }
         }
     }
 }

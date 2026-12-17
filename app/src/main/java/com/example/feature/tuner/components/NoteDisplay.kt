@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +39,6 @@ import com.example.core.music.NoteCalculator
 import java.util.Locale
 
 @Composable
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun NoteDisplay(
     hasSignal: Boolean,
     detectedNoteName: String?,
@@ -81,17 +78,17 @@ fun NoteDisplay(
         label = "note_color",
     )
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 124.dp)
+            .heightIn(min = 84.dp)
             .testTag("note_display"),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FretSpacing.md, Alignment.CenterHorizontally),
     ) {
         if (displayNote.isEmpty()) {
             TuningStatusIndicator(direction, hasSignal, isReferenceTonePlaying)
-            return@Column
+            return@Row
         }
         AnimatedContent(
             targetState = displayNote to displayOctave,
@@ -122,9 +119,23 @@ fun NoteDisplay(
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        PitchDetails(hasSignal, detectedFrequencyHz, targetFrequencyHz, centsDeviation, direction, isReferenceTonePlaying)
+    }
+}
 
-        // Tabular technical telemetry row: Detected Hz · Target Hz · Cents
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun PitchDetails(
+    hasSignal: Boolean,
+    detectedFrequencyHz: Double?,
+    targetFrequencyHz: Double?,
+    centsDeviation: Double,
+    direction: TuningDirection,
+    isReferenceTonePlaying: Boolean,
+) {
+    val colors = FretTheme.colors
+    val typography = FretTheme.typography
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.foundation.layout.FlowRow(
             horizontalArrangement = Arrangement.spacedBy(FretSpacing.sm, Alignment.CenterHorizontally),
         ) {
@@ -141,14 +152,8 @@ fun NoteDisplay(
             )
 
             if (targetFrequencyHz != null) {
-                if (hasSignal) Box(
-                    modifier = Modifier
-                        .size(3.dp)
-                        .clip(CircleShape)
-                        .background(colors.border),
-                )
                 Text(
-                    text = String.format(Locale.US, "TGT %.2f Hz", targetFrequencyHz),
+                    text = String.format(Locale.US, "Target %.2f Hz", targetFrequencyHz),
                     style = typography.technicalChip,
                     color = colors.textSecondary,
                     modifier = Modifier.testTag("target_freq_text"),
@@ -156,12 +161,6 @@ fun NoteDisplay(
             }
 
             if (hasSignal) {
-                Box(
-                    modifier = Modifier
-                        .size(3.dp)
-                        .clip(CircleShape)
-                        .background(colors.border),
-                )
                 val centsColor = when (direction) {
                     TuningDirection.IN_TUNE -> colors.accent
                     TuningDirection.TOO_LOW_WRONG_STRING,
@@ -247,20 +246,20 @@ fun TuningStatusIndicator(
         label = "status_border",
     )
 
-    val shape = RoundedCornerShape(FretSpacing.radiusSm)
+    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
             .clip(shape)
             .background(bg)
             .border(1.dp, border, shape)
-            .padding(horizontal = FretSpacing.md, vertical = 6.dp)
+            .padding(horizontal = FretSpacing.lg, vertical = 8.dp)
             .testTag("tuning_status_indicator")
             .semantics { liveRegion = LiveRegionMode.Polite },
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = FretTheme.typography.sectionLabel,
+            style = FretTheme.typography.titleMedium,
             color = fg,
         )
     }

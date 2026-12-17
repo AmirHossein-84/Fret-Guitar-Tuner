@@ -167,6 +167,8 @@ fun HeadstockVisualizer(
             }
             tuning.strings.forEachIndexed { index, note ->
                 val left = (electric || index < 3) != leftHanded
+                val inset = ((maxWidth - artHeight * (if (electric) .46f else .60f)) / 2 - pad - 8.dp)
+                    .coerceAtLeast(0.dp)
                 val row = if (electric) 5 - index else if (index < 3) 2 - index else index - 3
                 val step = if (electric) ((maxHeight - pad) / 5).coerceAtMost((artHeight * .15f).coerceAtLeast(54.dp))
                     else (artHeight * .173f).coerceAtLeast(54.dp).coerceAtMost((maxHeight - pad) / 2)
@@ -176,7 +178,7 @@ fun HeadstockVisualizer(
                 StringSelectorPad(
                     note, effectiveAccidental, selected, note.index in tunedStringIndices,
                     selected && hasSignal, activeHighlightColor, { onStringSelected(note.index) },
-                    Modifier.absoluteOffset(if (left) 0.dp else maxWidth - pad, top + step * row),
+                    Modifier.absoluteOffset(if (left) inset else maxWidth - pad - inset, top + step * row),
                 )
             }
             return@BoxWithConstraints

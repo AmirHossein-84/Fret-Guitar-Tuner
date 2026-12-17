@@ -95,6 +95,7 @@ fun TuningsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var editingTuning by remember { mutableStateOf<TuningDefinition?>(null) }
     var showCreateCustomDialog by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<TuningDefinition?>(null) }
 
     TuningsScreen(
         uiState = uiState,
@@ -114,9 +115,26 @@ fun TuningsRoute(
             editingTuning = tuning
             showCreateCustomDialog = true
         },
-        onDeleteCustomClick = viewModel::deleteCustomTuning,
+        onDeleteCustomClick = { id -> pendingDelete = uiState.customTunings.find { it.id == id } },
         modifier = modifier,
     )
+
+    pendingDelete?.let { tuning ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete “${tuning.name}”?") },
+            text = { Text("This removes your saved tuning and its string settings.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    viewModel.deleteCustomTuning(tuning.id)
+                    pendingDelete = null
+                }) { Text("Delete", color = FretTheme.colors.error) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            },
+        )
+    }
 
     if (showCreateCustomDialog) {
         CustomTuningEditorDialog(
@@ -488,8 +506,9 @@ private fun TuningSearchBar(
                 contentDescription = "Clear search",
                 tint = colors.textSecondary,
                 modifier = Modifier
-                    .size(20.dp)
-                    .clickable { onQueryChange("") },
+                    .size(48.dp)
+                    .clickable { onQueryChange("") }
+                    .padding(14.dp),
             )
         }
     }
@@ -537,8 +556,8 @@ private fun HeadstockStyleButton(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (isSixInLine) "Electric" else "Acoustic",
-                style = FretTheme.typography.microMono,
+                text = if (isSixInLine) "6 in line" else "3 per side",
+                style = FretTheme.typography.bodySecondary,
                 color = colors.textMuted,
             )
         }
@@ -695,12 +714,7 @@ private fun TuningRowCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (isSelected) colors.surfaceElevated else colors.surface)
-            .border(
-                width = if (isSelected) 1.4.dp else 1.dp,
-                color = if (isSelected) colors.accent.copy(alpha = 0.75f) else colors.border,
-                shape = shape,
-            ),
+            .background(if (isSelected) colors.accentSubtle else colors.backgroundSecondary),
     ) {
         TuningRowItem(
             tuning = tuning,
@@ -841,23 +855,15 @@ private fun TuningRowItem(
             }
         }
 
-        // Compact technical note sequence chips
         if (tuning.strings.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                tuning.strings.forEach { s ->
-                    val label = NoteCalculator.formatNoteDisplay(s.label(effAcc)) +
+            Text(
+                text = tuning.strings.joinToString("  ") { s ->
+                    NoteCalculator.formatNoteDisplay(s.label(effAcc)) +
                         if (s.courseSize == 2) "×2" else ""
-                    FretTechnicalChip(
-                        label = label,
-                        highlighted = isSelected,
-                    )
-                }
-            }
+                },
+                style = FretTheme.typography.technicalChip,
+                color = if (isSelected) colors.accent else colors.textSecondary,
+            )
         }
     }
 }
@@ -896,9 +902,9 @@ private fun CustomTuningEditorDialog(
     ) {
         FretSurfacePanel(
             modifier = Modifier
+                .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .padding(horizontal = FretSpacing.lg)
-                .widthIn(max = 520.dp),
+                .padding(horizontal = FretSpacing.lg),
             backgroundColor = colors.backgroundSecondary,
             borderColor = colors.border,
             cornerRadius = FretSpacing.radiusLg,
@@ -925,8 +931,9 @@ private fun CustomTuningEditorDialog(
                         contentDescription = "Close",
                         tint = colors.textSecondary,
                         modifier = Modifier
-                            .size(22.dp)
-                            .clickable(onClick = onDismiss),
+                            .size(48.dp)
+                            .clickable(onClick = onDismiss)
+                            .padding(13.dp),
                     )
                 }
 
@@ -1067,7 +1074,7 @@ private fun CustomTuningEditorDialog(
                                         .size(48.dp)
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(colors.backgroundSecondary)
-                                        .clickable {
+                                        .clickable(enabled = midi > NoteCalculator.MIN_SUPPORTED_MIDI) {
                                             if (midi > NoteCalculator.MIN_SUPPORTED_MIDI) {
                                                 midiNotes[idx] = midi - 1
                                             }
@@ -1079,7 +1086,7 @@ private fun CustomTuningEditorDialog(
 
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.width(84.dp),
+                                    modifier = Modifier.weight(1f, fill = false),
                                 ) {
                                     Text(
                                         text = "$noteName$octave",
@@ -1098,7 +1105,7 @@ private fun CustomTuningEditorDialog(
                                         .size(48.dp)
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(colors.backgroundSecondary)
-                                        .clickable {
+                                        .clickable(enabled = midi < NoteCalculator.MAX_SUPPORTED_MIDI) {
                                             if (midi < NoteCalculator.MAX_SUPPORTED_MIDI) {
                                                 midiNotes[idx] = midi + 1
                                             }

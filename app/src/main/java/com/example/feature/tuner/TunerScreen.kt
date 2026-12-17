@@ -247,7 +247,7 @@ fun TunerScreen(
         val contentModifier = Modifier.verticalScroll(rememberScrollState())
         val inlineSix = uiState.tuning.headstockLayout == com.example.core.model.HeadstockLayout.SIX_IN_LINE &&
             uiState.tuning.stringCount == 6
-        val instrumentHeight = (maxHeight - 438.dp).coerceIn(if (inlineSix) 330.dp else 276.dp, 560.dp)
+        val instrumentHeight = (maxHeight - 384.dp).coerceIn(if (inlineSix) 330.dp else 300.dp, 560.dp)
         Column(
             modifier = Modifier
                 .widthIn(max = 600.dp)
@@ -605,8 +605,9 @@ private fun DebugSimulatorStrip(
                     contentDescription = "Close debug simulator",
                     tint = colors.textSecondary,
                     modifier = Modifier
-                        .size(20.dp)
-                        .clickable(onClick = onClose),
+                        .size(48.dp)
+                        .clickable(onClick = onClose)
+                        .padding(14.dp),
                 )
             }
 
@@ -629,7 +630,7 @@ private fun DebugSimulatorStrip(
                                     RoundedCornerShape(6.dp),
                                 )
                                 .clickable { onSelectString(s.index) }
-                                .padding(vertical = 5.dp),
+                                .defaultMinSize(minHeight = 48.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -664,7 +665,7 @@ private fun DebugSimulatorStrip(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .height(28.dp),
+                        .height(48.dp),
                 )
             }
 
@@ -686,7 +687,7 @@ private fun DebugSimulatorStrip(
                             .background(colors.surface)
                             .border(1.dp, colors.borderSubtle, RoundedCornerShape(6.dp))
                             .clickable(onClick = action)
-                            .padding(vertical = 4.dp),
+                            .defaultMinSize(minHeight = 48.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

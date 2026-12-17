@@ -88,7 +88,7 @@ fun FretSectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = title.uppercase(),
+            text = title,
             style = FretTheme.typography.sectionLabel,
             color = colors.textMuted,
         )

@@ -119,6 +119,7 @@ fun MetronomeRoute(
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun MetronomeScreen(
     uiState: MetronomeUiState,
     onTogglePlay: () -> Unit,
@@ -340,7 +341,9 @@ fun MetronomeScreen(
                 verticalArrangement = Arrangement.spacedBy(FretSpacing.sm),
             ) {
                 FretSectionHeader(title = stringResource(R.string.metronome_time_sig))
-                Row(
+                androidx.compose.foundation.layout.FlowRow(
+                    maxItemsInEachRow = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) 3 else 6,
+                    verticalArrangement = Arrangement.spacedBy(FretSpacing.sm),
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(FretSpacing.sm),
                 ) {

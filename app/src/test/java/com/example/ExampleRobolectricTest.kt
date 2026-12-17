@@ -90,6 +90,37 @@ class ExampleRobolectricTest {
     }
 
     @Test
+    fun `left handed electric has six distinct selectable strings from high to low`() {
+        var selected = -1
+        composeRule.setContent {
+            FretTheme {
+                HeadstockVisualizer(
+                    tuning = TuningCatalog.electricGuitarTunings.first(),
+                    activeStringIndex = null,
+                    tunedStringIndices = emptySet(),
+                    direction = TuningDirection.NO_SIGNAL,
+                    hasSignal = false,
+                    detectedMidiNote = null,
+                    accidentalPreference = AccidentalPreference.SHARPS,
+                    leftHanded = true,
+                    onStringSelected = { selected = it },
+                    modifier = Modifier.size(320.dp, 330.dp),
+                )
+            }
+        }
+        val head = composeRule.onNodeWithTag("headstock_visualizer").fetchSemanticsNode().boundsInRoot
+        var bottom = head.top
+        for (index in 5 downTo 0) {
+            val button = composeRule.onNodeWithTag("string_button_$index")
+            val bounds = button.fetchSemanticsNode().boundsInRoot
+            org.junit.Assert.assertTrue(bounds.left > head.center.x && bounds.top >= bottom)
+            bottom = bounds.bottom
+            button.assertIsDisplayed().performClick()
+            assertEquals(index, selected)
+        }
+    }
+
+    @Test
     fun `all eight custom guitar strings remain selectable on a compact headstock`() {
         var selectedString = -1
         val tuning = TuningCatalog.acousticGuitarTunings.first().copy(

@@ -11,8 +11,8 @@
     <string name="cd_navigate_back">Navigate back</string>
 
     <!-- Tuner Screen -->
-    <string name="mode_auto">AUTO</string>
-    <string name="mode_manual">MANUAL</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_manual">Manual</string>
     <string name="status_pluck_string">Pluck a string to begin</string>
     <string name="status_listening">Listening</string>
     <string name="status_in_tune">In tune</string>
@@ -47,8 +47,8 @@
     <string name="tunings_instruments">INSTRUMENTS</string>
     <string name="tunings_custom">CUSTOM TUNINGS</string>
     <string name="tunings_create_custom">New Custom Tuning</string>
-    <string name="tunings_headstock_3x3">3+3 Acoustic</string>
-    <string name="tunings_headstock_6inline">6-in-Line Electric</string>
+    <string name="tunings_headstock_3x3">Acoustic</string>
+    <string name="tunings_headstock_6inline">Electric</string>
     <string name="tunings_chromatic_desc">Auto-detect all 12 chromatic notes (25–2000 Hz)</string>
     <string name="tunings_custom_warning">Extreme tuning changes can increase string tension and risk snapping strings or damaging your instrument.</string>
 

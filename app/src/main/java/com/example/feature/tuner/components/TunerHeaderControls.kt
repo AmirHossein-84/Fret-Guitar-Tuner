@@ -193,7 +193,8 @@ fun TuningProgressBar(
                         role = Role.Button,
                         onClick = onResetProgress,
                     )
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .defaultMinSize(minHeight = FretSpacing.minTouchTarget)
+                    .padding(horizontal = 8.dp)
                     .testTag("reset_progress_button"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -274,7 +275,7 @@ fun ReferenceToneControl(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = if (isPlaying) "STOP ${targetLabel ?: "TONE"}" else "TONE ${targetLabel ?: ""}".trim(),
+                text = if (isPlaying) "Stop ${targetLabel ?: "tone"}" else "Play ${targetLabel ?: ""}".trim(),
                 style = FretTheme.typography.sectionLabel,
                 color = fg,
             )
@@ -298,8 +299,8 @@ fun ReferenceToneControl(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = if (waveform == ReferenceToneWaveform.SINE) "SINE" else "GUITAR",
-                style = FretTheme.typography.microMono,
+                text = if (waveform == ReferenceToneWaveform.SINE) "Sine" else "Guitar",
+                style = FretTheme.typography.bodySecondary,
                 color = colors.textSecondary,
             )
         }

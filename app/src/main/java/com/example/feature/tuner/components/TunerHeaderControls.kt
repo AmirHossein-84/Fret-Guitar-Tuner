@@ -61,7 +61,7 @@ fun InstrumentSelector(
 ) {
     val colors = FretTheme.colors
     val shape = RoundedCornerShape(FretSpacing.radiusSm)
-    val cd = stringResource(R.string.cd_select_tuning)
+    val cd = stringResource(R.string.cd_select_tuning) + ", " + tuning.notesSummary(accidentalPreference)
 
     Row(
         modifier = modifier
@@ -282,7 +282,7 @@ fun ReferenceToneControl(
             )
         }
 
-        // Compact waveform mode toggle chip (Guitar / Sine)
+        val waveformAction = stringResource(R.string.cd_tone_waveform)
         Box(
             modifier = Modifier
                 .defaultMinSize(minHeight = FretSpacing.minTouchTarget)
@@ -290,6 +290,7 @@ fun ReferenceToneControl(
                 .background(colors.backgroundSecondary)
                 .border(1.dp, colors.borderSubtle, shape)
                 .testTag("reference_tone_waveform_button")
+                .semantics { contentDescription = waveformAction }
                 .clickable(
                     role = Role.Button,
                     interactionSource = remember { MutableInteractionSource() },

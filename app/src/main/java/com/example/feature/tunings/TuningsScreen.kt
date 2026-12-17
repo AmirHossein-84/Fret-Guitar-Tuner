@@ -68,12 +68,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.core.designsystem.dismissOnEscape
 import com.example.core.designsystem.FretHairlineDivider
 import com.example.core.designsystem.FretPrecisionButton
 import com.example.core.designsystem.FretSectionHeader
 import com.example.core.designsystem.FretSpacing
 import com.example.core.designsystem.FretSurfacePanel
-import com.example.core.designsystem.FretTechnicalChip
 import com.example.core.designsystem.FretTheme
 import com.example.core.designsystem.HeadstockLayoutBadgeIcon
 import com.example.core.model.AccidentalPreference
@@ -121,6 +121,8 @@ fun TuningsRoute(
 
     pendingDelete?.let { tuning ->
         androidx.compose.material3.AlertDialog(
+            modifier = Modifier.dismissOnEscape { pendingDelete = null },
+            containerColor = FretTheme.colors.surfaceElevated,
             onDismissRequest = { pendingDelete = null },
             title = { Text("Delete “${tuning.name}”?") },
             text = { Text("This removes your saved tuning and its string settings.") },
@@ -242,7 +244,7 @@ fun TuningsScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            text = "CUSTOM",
+                            text = "Custom",
                             style = FretTheme.typography.sectionLabel,
                             color = colors.accent,
                         )
@@ -654,8 +656,6 @@ private fun InstrumentCategoryCard(
                         tint = colors.accent,
                         modifier = Modifier.size(20.dp),
                     )
-                } else {
-                    FretTechnicalChip(label = "FREE", highlighted = true)
                 }
             } else {
                 Icon(
@@ -903,6 +903,7 @@ private fun CustomTuningEditorDialog(
         FretSurfacePanel(
             modifier = Modifier
                 .widthIn(max = 520.dp)
+                .dismissOnEscape(onDismiss)
                 .fillMaxWidth()
                 .padding(horizontal = FretSpacing.lg),
             backgroundColor = colors.backgroundSecondary,
@@ -985,7 +986,9 @@ private fun CustomTuningEditorDialog(
                                         RoundedCornerShape(FretSpacing.radiusSm),
                                     )
                                     .clickable { instrument = inst }
+                                    .defaultMinSize(minHeight = FretSpacing.minTouchTarget)
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = inst.displayName,

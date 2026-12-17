@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
+import com.example.core.designsystem.dismissOnEscape
 import com.example.core.designsystem.FretHairlineDivider
 import com.example.core.designsystem.FretHardwareToggle
 import com.example.core.designsystem.FretPrecisionButton
@@ -520,6 +521,7 @@ fun SettingsScreen(
 
     if (showResetDialog) {
         AlertDialog(
+            modifier = Modifier.dismissOnEscape { showResetDialog = false },
             onDismissRequest = { showResetDialog = false },
             containerColor = colors.surfaceElevated,
             titleContentColor = colors.textPrimary,

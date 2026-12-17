@@ -85,16 +85,37 @@ fun PrecisionPitchMeter(
     val meterDescription = when {
         !hasSignal -> "Pitch meter idle"
         direction == TuningDirection.IN_TUNE -> "Pitch meter in tune"
-        else -> "Pitch meter ${String.format("%+.1f", centsDeviation)} cents"
+        else -> "Pitch meter ${String.format(java.util.Locale.getDefault(), "%+.1f", centsDeviation)} cents"
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(96.dp)
             .testTag("precision_pitch_meter")
             .semantics { contentDescription = meterDescription },
     ) {
+        val meterHeight = (maxWidth * .23f).coerceIn(88.dp, 134.dp)
+        MeterScale(
+            direction, hasSignal, toleranceCents, isOverflowFlat, isOverflowSharp,
+            indicatorColor, animatedCents, activeAlpha, Modifier.fillMaxWidth().height(meterHeight),
+        )
+    }
+}
+
+@Composable
+private fun MeterScale(
+    direction: TuningDirection,
+    hasSignal: Boolean,
+    toleranceCents: Double,
+    isOverflowFlat: Boolean,
+    isOverflowSharp: Boolean,
+    indicatorColor: Color,
+    animatedCents: Float,
+    activeAlpha: Float,
+    modifier: Modifier,
+) {
+    val colors = FretTheme.colors
+    Box(modifier) {
         // Subtle studio calibration millimeter grid
         FretPrecisionGridBackground(
             modifier = Modifier.fillMaxSize(),

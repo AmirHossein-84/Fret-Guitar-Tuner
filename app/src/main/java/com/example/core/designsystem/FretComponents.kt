@@ -35,6 +35,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -51,6 +60,17 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
+
+// Give the dialog a key target before the first Tab, then intercept Escape from its children.
+fun Modifier.dismissOnEscape(onDismiss: () -> Unit): Modifier = composed {
+    val focus = remember { FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(focus) { focus.requestFocus() }
+    this.onPreviewKeyEvent { event ->
+        if (event.key != Key.Escape) return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyUp) onDismiss()
+        true
+    }.focusRequester(focus).focusTarget()
+}
 
 @Composable
 fun FretWordmark(
